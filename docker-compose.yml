@@ -1,0 +1,65 @@
+version: '3.8'
+services:
+  mysql:
+    image: mysql:8.0
+    environment:
+      MYSQL_ROOT_PASSWORD: root
+      MYSQL_DATABASE: learning_platform
+    ports:
+      - "3306:3306"
+    volumes:
+      - mysql_data:/var/lib/mysql
+
+  config-server:
+    build: ./backend/config-server
+    ports:
+      - "8888:8888"
+
+  user-service:
+    build: ./backend/user-service
+    ports:
+      - "8081:8081"
+    depends_on:
+      - mysql
+      - config-server
+    environment:
+      - CONFIG_SERVER_URL=http://config-server:8888
+
+  course-service:
+    build: ./backend/course-service
+    ports:
+      - "8082:8082"
+    depends_on:
+      - mysql
+      - config-server
+    environment:
+      - CONFIG_SERVER_URL=http://config-server:8888
+
+  quiz-service:
+    build: ./backend/quiz-service
+    ports:
+      - "8083:8083"
+    depends_on:
+      - mysql
+      - config-server
+    environment:
+      - CONFIG_SERVER_URL=http://config-server:8888
+
+  api-gateway:
+    build: ./backend/api-gateway
+    ports:
+      - "8080:8080"
+    depends_on:
+      - user-service
+      - course-service
+      - quiz-service
+
+  frontend:
+    build: ./frontend
+    ports:
+      - "3000:3000"
+    depends_on:
+      - api-gateway
+
+volumes:
+  mysql_data:
